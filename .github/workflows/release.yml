@@ -40,10 +40,16 @@ jobs:
       # + .app bundle (ad-hoc signed) + DMG, artifacts in bin/
       - name: Build & package macOS app
         run: make package-macos
+        env:
+          # Bake the pushed tag into the binary (-X main.version) so the app
+          # knows its own version when checking for updates.
+          APP_VERSION: ${{ github.ref_name }}
 
       - name: Create app zip
         run: ditto -c -k --keepParent "bin/Screego Launcher.app" "bin/Screego Launcher.zip"
 
+      # In-app updates download this zip, swap the .app bundle and relaunch.
+      # Keep the "Screego Launcher.zip" name: core/app_update.go matches it.
       - name: Generate checksums
         run: cd bin && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
 

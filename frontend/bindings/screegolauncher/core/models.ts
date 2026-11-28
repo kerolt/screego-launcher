@@ -9,6 +9,9 @@ export interface ActiveCore {
 }
 
 export interface AppState {
+    "appVersion": string;
+    "appRepoUrl": string;
+    "appUpdate": AppUpdateInfo | null;
     "interfaces": NicInfo[] | null;
     "selectedNicId": string | null;
     "selectedIp": string | null;
@@ -17,6 +20,22 @@ export interface AppState {
     "server": ServerState;
     "update": UpdateInfo | null;
     "autoUpdateCore": boolean;
+}
+
+/**
+ * AppUpdateInfo describes a launcher (not kernel) release on GitHub.
+ */
+export interface AppUpdateInfo {
+    "current": string;
+    "latest": string;
+    "publishedAt": string;
+    "assetName": string;
+    "assetUrl": string;
+    "size": number;
+    "updateAvailable": boolean;
+    "checkedAt"?: number | null;
+    "releaseUrl": string;
+    "repoUrl": string;
 }
 
 export interface BundledVersion {

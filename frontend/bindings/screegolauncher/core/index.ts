@@ -9,6 +9,7 @@ export {
 export type {
     ActiveCore,
     AppState,
+    AppUpdateInfo,
     BundledVersion,
     ConfigContent,
     ConfigPreview,

@@ -23,12 +23,18 @@ var embeddedAssets embed.FS
 //go:embed all:assets/cores
 var embeddedCores embed.FS
 
+// version is the launcher release, injected at build time with
+// -ldflags "-X main.version=vX.Y.Z". Empty for dev builds, where the service
+// falls back to the bundle's Info.plist.
+var version = ""
+
 func main() {
 	bundledCores, err := fs.Sub(embeddedCores, "assets/cores")
 	if err != nil {
 		log.Fatal(err)
 	}
 	service := core.NewLauncherService(core.NewBundledPaths(bundledCores))
+	service.SetAppVersion(version)
 
 	app := application.New(application.Options{
 		Name:        "Screego Launcher",

@@ -73,7 +73,45 @@ body {
   gap: 10px;
   /* anchored to the window's left edge (never re-centred on resize), inset
      just past the native traffic lights (x:20, ~52px wide) */
-  padding: 15px 20px 14px 84px;
+  padding: 15px 14px 14px 84px;
+}
+
+/* Buttons must not inherit the header's drag region: Wails starts a window
+   drag on mousedown over any element whose --wails-draggable is "drag". */
+.topbar-actions {
+  --wails-draggable: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* capsule shown only while a launcher update is pending */
+.update-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease;
+  animation: pill-in 0.18s ease both;
+}
+.update-pill:hover { background: #ececef; border-color: #d4d4d8; }
+.update-pill:active { background: #e4e4e7; }
+.update-pill:disabled { opacity: 0.6; cursor: default; pointer-events: none; }
+@keyframes pill-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
 
 .brand { display: flex; align-items: center; gap: 10px; }
@@ -577,6 +615,134 @@ details[open] > summary .chev { transform: rotate(180deg); }
   font-size: 12px;
   font-weight: 600;
 }
+
+/* ---- modal (about) ---------------------------------------------------------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(9 9 11 / 0.28);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: overlay-in 0.14s ease both;
+}
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal {
+  position: relative;
+  width: min(430px, 100%);
+  padding: 22px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  animation: modal-in 0.16s ease both;
+}
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.about-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 26px;
+}
+.about-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 19px;
+}
+.about-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.about-tagline {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted-fg);
+}
+
+.about-intro {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #3f3f46;
+}
+.about-intro strong { font-weight: 600; color: var(--foreground); }
+
+.about-rows {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  overflow: hidden;
+}
+.about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: var(--card);
+}
+.about-row + .about-row { border-top: 1px solid var(--border); }
+.about-row span { color: var(--muted-fg); }
+.about-row code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.about-update {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  border-radius: var(--control-radius);
+  border: 1px solid var(--border);
+  background: var(--muted);
+}
+.about-update .msg { flex: 1; display: inline-flex; align-items: center; gap: 5px; }
+.about-update .msg.ok { color: #3f3f46; }
+.about-update code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.about-update.available {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+.about-update.available .msg { color: var(--success); }
+.about-update.available code { color: var(--success); }
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.modal-actions .spacer { flex: 1; }
 
 /* ---- toasts ---------------------------------------------------------------- */
 

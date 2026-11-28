@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { AppState } from '../types';
 import { launcher } from '../launcher';
 
@@ -9,7 +10,8 @@ import { launcher } from '../launcher';
  */
 export function useAppState(): {
   state: AppState | null;
-  setState: (s: AppState) => void;
+  /** React setter: accepts a value or an updater for local patches. */
+  setState: Dispatch<SetStateAction<AppState | null>>;
 } {
   const [state, setState] = useState<AppState | null>(null);
 

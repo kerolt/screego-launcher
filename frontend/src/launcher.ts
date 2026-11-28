@@ -3,6 +3,8 @@ import { LauncherService } from '../bindings/screegolauncher/core';
 import { EVENTS } from './events';
 import type {
   AppState,
+  AppUpdateInfo,
+  AppUpdateProgress,
   ConfigContent,
   CoreProgress,
   CoreStatus,
@@ -41,6 +43,8 @@ const api: LauncherApi = {
   setActiveCore: (dir) => result<SetActiveCoreResult>(LauncherService.SetActiveCore(dir)),
   coreRollbackBundled: () => result<CoreStatus>(LauncherService.CoreRollbackBundled()),
   setAutoUpdate: (value) => result<AppState>(LauncherService.SetAutoUpdate(value)),
+  checkAppUpdate: () => result<AppUpdateInfo>(LauncherService.CheckAppUpdate()),
+  updateApp: () => result<boolean>(LauncherService.UpdateApp()),
   openLink: async (url) => {
     await LauncherService.OpenLink(url);
   },
@@ -48,6 +52,7 @@ const api: LauncherApi = {
   onServerState: on<ServerState>(EVENTS.ServerState),
   onCoreProgress: on<CoreProgress>(EVENTS.CoreProgress),
   onUpdateAvailable: on<UpdateInfo>(EVENTS.CoreUpdateAvailable),
+  onAppUpdateProgress: on<AppUpdateProgress>(EVENTS.AppUpdateProgress),
   onStateChanged: on<AppState>(EVENTS.StateChanged),
 };
 

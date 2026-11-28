@@ -4,5 +4,6 @@ export const EVENTS = {
   ServerState: 'server:state',
   CoreProgress: 'core:progress',
   CoreUpdateAvailable: 'core:update-available',
+  AppUpdateProgress: 'app:update-progress',
   StateChanged: 'state:changed',
 } as const;

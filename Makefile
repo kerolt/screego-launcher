@@ -13,6 +13,11 @@ MACOS_MIN      := 12.0
 MACOS_ARCH     ?= $(shell go env GOARCH)
 WIN_ARCH       ?= amd64
 
+# Launcher version baked into the binary (-X main.version). CI overrides it
+# with the pushed tag; local builds use the nearest tag.
+APP_VERSION    ?= $(shell git describe --tags --abbrev=0 2>/dev/null || echo dev)
+VERSION_LDFLAG := -X main.version=$(APP_VERSION)
+
 HOST_OS        := $(shell go env GOOS)
 HOST_ARCH      := $(shell go env GOARCH)
 NPM            := npm --prefix $(FRONTEND_DIR)
@@ -105,6 +110,7 @@ typecheck: deps bindings
 
 test: typecheck
 	go vet ./...
+	go test ./...
 
 # ---- host dispatch --------------------------------------------------------
 
@@ -127,7 +133,8 @@ build-macos: tidy deps bindings frontend icons
 		CGO_CFLAGS="-mmacosx-version-min=$(MACOS_MIN)" \
 		CGO_LDFLAGS="-mmacosx-version-min=$(MACOS_MIN)" \
 		MACOSX_DEPLOYMENT_TARGET="$(MACOS_MIN)" \
-		go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o "$(MACOS_BIN)"
+		go build -tags production -trimpath -buildvcs=false \
+			-ldflags="-w -s $(VERSION_LDFLAG)" -o "$(MACOS_BIN)"
 
 package-macos: build-macos
 	@echo "==> macOS .app"
@@ -154,7 +161,8 @@ dev-build-macos: tidy deps bindings frontend-dev icons
 		CGO_CFLAGS="-mmacosx-version-min=$(MACOS_MIN)" \
 		CGO_LDFLAGS="-mmacosx-version-min=$(MACOS_MIN)" \
 		MACOSX_DEPLOYMENT_TARGET="$(MACOS_MIN)" \
-		go build -buildvcs=false -gcflags=all="-l" -o "$(MACOS_BIN)"
+		go build -buildvcs=false -gcflags=all="-l" \
+			-ldflags="$(VERSION_LDFLAG)" -o "$(MACOS_BIN)"
 
 dev-run-macos:
 	@test -x "$(MACOS_BIN)" || { echo "missing $(MACOS_BIN); run make dev-build first." >&2; exit 1; }
@@ -177,7 +185,8 @@ build-windows: tidy deps bindings frontend icons
 		-info build/windows/info.json \
 		-out wails_windows_$(WIN_ARCH).syso
 	GOOS=windows GOARCH="$(WIN_ARCH)" CGO_ENABLED=0 \
-		go build -tags production -trimpath -buildvcs=false -ldflags="-w -s -H windowsgui" -o "$(WINDOWS_BIN)"
+		go build -tags production -trimpath -buildvcs=false \
+			-ldflags="-w -s -H windowsgui $(VERSION_LDFLAG)" -o "$(WINDOWS_BIN)"
 	@rm -f wails_windows_$(WIN_ARCH).syso
 
 package-windows: build-windows
@@ -197,7 +206,8 @@ dev-build-windows: tidy deps bindings frontend-dev icons
 		-info build/windows/info.json \
 		-out wails_windows_$(WIN_ARCH).syso
 	GOOS=windows GOARCH="$(WIN_ARCH)" CGO_ENABLED=0 \
-		go build -buildvcs=false -gcflags=all="-l" -o "$(WINDOWS_BIN)"
+		go build -buildvcs=false -gcflags=all="-l" \
+			-ldflags="$(VERSION_LDFLAG)" -o "$(WINDOWS_BIN)"
 	@rm -f wails_windows_$(WIN_ARCH).syso
 
 dev-run-windows:

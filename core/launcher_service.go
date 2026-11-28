@@ -33,11 +33,22 @@ type LauncherService struct {
 	settings      *Settings
 	coreManager   *CoreManager
 	serverManager *ServerManager
+	appUpdater    *AppUpdater
+	appVersion    string
 	updateInfo    *UpdateInfo
+	appUpdate     *AppUpdateInfo
 }
 
 func NewLauncherService(bundled BundledPaths) *LauncherService {
 	return &LauncherService{ready: make(chan struct{}), bundled: bundled}
+}
+
+// SetAppVersion injects the launcher version resolved by main (ldflags or the
+// bundle's Info.plist). Call it before Run so the first state already has it.
+//
+//wails:ignore
+func (s *LauncherService) SetAppVersion(version string) {
+	s.appVersion = resolveAppVersion(version)
 }
 
 //wails:ignore
@@ -103,12 +114,17 @@ func (s *LauncherService) bootstrap() {
 		s.app.Event.Emit(EventCoreProgress, progress)
 	})
 	serverManager := NewServerManager(runtime, s.onServerEvent)
+	cleanupAppUpdateDirs(runtime.TmpDir)
+	appUpdater := NewAppUpdater(s.appVersion, runtime.TmpDir, func(progress AppUpdateProgress) {
+		s.app.Event.Emit(EventAppUpdateProgress, progress)
+	})
 
 	s.mu.Lock()
 	s.runtime = runtime
 	s.settings = settings
 	s.coreManager = coreManager
 	s.serverManager = serverManager
+	s.appUpdater = appUpdater
 	s.mu.Unlock()
 
 	// First run: copy the bundled kernel out of the (possibly read-only) app
@@ -208,6 +224,7 @@ func (s *LauncherService) buildState() AppState {
 	settings := s.settings
 	serverManager := s.serverManager
 	updateInfo := s.updateInfo
+	appUpdaterUpdate := s.appUpdate
 	s.mu.Unlock()
 
 	interfaces := ListInterfaces()
@@ -250,7 +267,16 @@ func (s *LauncherService) buildState() AppState {
 		update = &copy
 	}
 
+	var appUpdate *AppUpdateInfo
+	if appUpdaterUpdate != nil {
+		copy := *appUpdaterUpdate
+		appUpdate = &copy
+	}
+
 	return AppState{
+		AppVersion:     s.appVersion,
+		AppRepoURL:     appRepoPage,
+		AppUpdate:      appUpdate,
 		Interfaces:     interfaces,
 		SelectedNicID:  snapshot.NicID,
 		SelectedIP:     selectedIP,
@@ -260,6 +286,17 @@ func (s *LauncherService) buildState() AppState {
 		Update:         update,
 		AutoUpdateCore: snapshot.AutoUpdateCore,
 	}
+}
+
+func (s *LauncherService) setAppUpdateInfo(info *AppUpdateInfo) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if info == nil {
+		s.appUpdate = nil
+		return
+	}
+	copy := *info
+	s.appUpdate = &copy
 }
 
 func (s *LauncherService) setUpdateInfo(info *UpdateInfo) {
@@ -284,6 +321,13 @@ func (s *LauncherService) autoCheckForUpdates() {
 	if s.quitting.Load() {
 		return
 	}
+	s.checkKernelUpdate()
+	s.checkAppUpdate()
+}
+
+// checkKernelUpdate is the silent boot-time kernel check (opt-out via
+// settings.autoUpdateCore).
+func (s *LauncherService) checkKernelUpdate() {
 	s.mu.Lock()
 	settings := s.settings
 	coreManager := s.coreManager
@@ -320,6 +364,24 @@ func (s *LauncherService) autoCheckForUpdates() {
 		}
 		s.app.Event.Emit(EventCoreUpdateAvailable, info)
 	}
+	s.app.Event.Emit(EventStateChanged, s.buildState())
+}
+
+// checkAppUpdate looks for a newer launcher release at boot. Failures stay
+// silent: a launcher update is never urgent, and the About dialog can retry.
+func (s *LauncherService) checkAppUpdate() {
+	s.mu.Lock()
+	updater := s.appUpdater
+	s.mu.Unlock()
+	if updater == nil {
+		return
+	}
+	info, err := updater.CheckLatest()
+	if err != nil {
+		return
+	}
+	info.CheckedAt = checkedAtNow()
+	s.setAppUpdateInfo(&info)
 	s.app.Event.Emit(EventStateChanged, s.buildState())
 }
 
@@ -498,6 +560,63 @@ func (s *LauncherService) CoreUpdate() (CoreUpdateResult, error) {
 	}
 	s.setUpdateInfo(nil)
 	return result, nil
+}
+
+// CheckAppUpdate asks GitHub for the newest launcher release.
+func (s *LauncherService) CheckAppUpdate() (AppUpdateInfo, error) {
+	if err := s.waitReady(); err != nil {
+		return AppUpdateInfo{}, err
+	}
+	s.mu.Lock()
+	updater := s.appUpdater
+	s.mu.Unlock()
+	if updater == nil {
+		return AppUpdateInfo{}, errors.New("应用更新器未初始化")
+	}
+	info, err := updater.CheckLatest()
+	if err != nil {
+		return AppUpdateInfo{}, err
+	}
+	info.CheckedAt = checkedAtNow()
+	s.setAppUpdateInfo(&info)
+	s.app.Event.Emit(EventStateChanged, s.buildState())
+	return info, nil
+}
+
+// UpdateApp downloads the newest release, stages it and quits so the swap
+// script can replace this bundle and relaunch the app. It returns true when
+// the app is about to restart.
+func (s *LauncherService) UpdateApp() (bool, error) {
+	if err := s.waitReady(); err != nil {
+		return false, err
+	}
+	s.mu.Lock()
+	updater := s.appUpdater
+	s.mu.Unlock()
+	if updater == nil {
+		return false, errors.New("应用更新器未初始化")
+	}
+	info, err := updater.CheckLatest()
+	if err != nil {
+		return false, err
+	}
+	if !info.UpdateAvailable {
+		info.CheckedAt = checkedAtNow()
+		s.setAppUpdateInfo(&info)
+		return false, nil
+	}
+	if err := updater.Install(info); err != nil {
+		return false, err
+	}
+	s.setAppUpdateInfo(nil)
+	// quitting must be set before Quit so the window hook does not just hide
+	// the window; then the swap script takes over once this process exits.
+	s.quitting.Store(true)
+	go func() {
+		time.Sleep(600 * time.Millisecond)
+		s.app.Quit()
+	}()
+	return true, nil
 }
 
 func (s *LauncherService) SetActiveCore(dir string) (SetActiveCoreResult, error) {

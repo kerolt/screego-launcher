@@ -16,6 +16,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+/**
+ * CheckAppUpdate asks GitHub for the newest launcher release.
+ */
+export function CheckAppUpdate(): $CancellablePromise<$models.AppUpdateInfo> {
+    return $Call.ByID(1362522558);
+}
+
 export function CoreCheck(): $CancellablePromise<$models.UpdateInfo> {
     return $Call.ByID(3092994869);
 }
@@ -86,4 +93,13 @@ export function StartServer(): $CancellablePromise<$models.StartResult> {
 
 export function StopServer(): $CancellablePromise<$models.ServerState> {
     return $Call.ByID(2206464687);
+}
+
+/**
+ * UpdateApp downloads the newest release, stages it and quits so the swap
+ * script can replace this bundle and relaunch the app. It returns true when
+ * the app is about to restart.
+ */
+export function UpdateApp(): $CancellablePromise<boolean> {
+    return $Call.ByID(3061789228);
 }

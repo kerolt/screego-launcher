@@ -60,6 +60,26 @@ export interface UpdateInfo {
   checkedAt?: number;
 }
 
+/** A launcher (not kernel) release on the app's own GitHub repo. */
+export interface AppUpdateInfo {
+  current: string;
+  latest: string;
+  publishedAt: string;
+  assetName: string;
+  assetUrl: string;
+  size: number;
+  updateAvailable: boolean;
+  checkedAt?: number;
+  releaseUrl: string;
+  repoUrl: string;
+}
+
+export interface AppUpdateProgress {
+  phase: 'download' | 'extract' | 'done' | 'error';
+  percent: number | null;
+  message?: string;
+}
+
 export interface CoreProgress {
   phase: 'download' | 'extract' | 'done' | 'error';
   percent: number | null;
@@ -68,6 +88,12 @@ export interface CoreProgress {
 }
 
 export interface AppState {
+  /** Version of this launcher build, e.g. "v0.2.0" */
+  appVersion: string;
+  /** https://github.com/kerolt/screego-launcher */
+  appRepoUrl: string;
+  /** Latest launcher release, filled by the boot check / manual check */
+  appUpdate: AppUpdateInfo | null;
   interfaces: NicInfo[];
   selectedNicId: string | null;
   selectedIp: string | null;
@@ -114,10 +140,14 @@ export interface LauncherApi {
   setActiveCore(dir: string): Promise<SetActiveCoreResult>;
   coreRollbackBundled(): Promise<CoreStatus>;
   setAutoUpdate(value: boolean): Promise<AppState>;
+  checkAppUpdate(): Promise<AppUpdateInfo>;
+  /** true when the app is about to restart on the downloaded version */
+  updateApp(): Promise<boolean>;
   openLink(url: string): Promise<void>;
   onServerLog(cb: (chunk: string) => void): () => void;
   onServerState(cb: (state: ServerState) => void): () => void;
   onCoreProgress(cb: (p: CoreProgress) => void): () => void;
   onUpdateAvailable(cb: (info: UpdateInfo) => void): () => void;
+  onAppUpdateProgress(cb: (p: AppUpdateProgress) => void): () => void;
   onStateChanged(cb: (state: AppState) => void): () => void;
 }

@@ -6,6 +6,7 @@ const (
 	EventServerState         = "server:state"
 	EventCoreProgress        = "core:progress"
 	EventCoreUpdateAvailable = "core:update-available"
+	EventAppUpdateProgress   = "app:update-progress"
 	EventStateChanged        = "state:changed"
 )
 

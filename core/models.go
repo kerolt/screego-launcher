@@ -68,6 +68,26 @@ type UpdateInfo struct {
 	CheckedAt       *int64  `json:"checkedAt,omitempty"`
 }
 
+// AppUpdateInfo describes a launcher (not kernel) release on GitHub.
+type AppUpdateInfo struct {
+	Current         string `json:"current"`
+	Latest          string `json:"latest"`
+	PublishedAt     string `json:"publishedAt"`
+	AssetName       string `json:"assetName"`
+	AssetURL        string `json:"assetUrl"`
+	Size            int64  `json:"size"`
+	UpdateAvailable bool   `json:"updateAvailable"`
+	CheckedAt       *int64 `json:"checkedAt,omitempty"`
+	ReleaseURL      string `json:"releaseUrl"`
+	RepoURL         string `json:"repoUrl"`
+}
+
+type AppUpdateProgress struct {
+	Phase   string `json:"phase"`
+	Percent *int   `json:"percent"`
+	Message string `json:"message,omitempty"`
+}
+
 type CoreProgress struct {
 	Phase   string `json:"phase"`
 	Percent *int   `json:"percent"`
@@ -76,14 +96,17 @@ type CoreProgress struct {
 }
 
 type AppState struct {
-	Interfaces     []NicInfo     `json:"interfaces"`
-	SelectedNicID  *string       `json:"selectedNicId"`
-	SelectedIP     *string       `json:"selectedIp"`
-	ConfigPath     string        `json:"configPath"`
-	ConfigPreview  ConfigPreview `json:"configPreview"`
-	Server         ServerState   `json:"server"`
-	Update         *UpdateInfo   `json:"update"`
-	AutoUpdateCore bool          `json:"autoUpdateCore"`
+	AppVersion     string         `json:"appVersion"`
+	AppRepoURL     string         `json:"appRepoUrl"`
+	AppUpdate      *AppUpdateInfo `json:"appUpdate"`
+	Interfaces     []NicInfo      `json:"interfaces"`
+	SelectedNicID  *string        `json:"selectedNicId"`
+	SelectedIP     *string        `json:"selectedIp"`
+	ConfigPath     string         `json:"configPath"`
+	ConfigPreview  ConfigPreview  `json:"configPreview"`
+	Server         ServerState    `json:"server"`
+	Update         *UpdateInfo    `json:"update"`
+	AutoUpdateCore bool           `json:"autoUpdateCore"`
 }
 
 type StartResult struct {
