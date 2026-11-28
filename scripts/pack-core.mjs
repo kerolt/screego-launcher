@@ -2,7 +2,7 @@
 /**
  * Downloads screego release binaries into assets/cores/ so the app ships
  * with a built-in kernel, and writes assets/cores/core-manifest.json which
- * the main process reads at runtime.
+ * the Go binary embeds at build time.
  *
  * Usage:
  *   node scripts/pack-core.mjs                      # latest release, current platform

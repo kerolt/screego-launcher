@@ -14,34 +14,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      # dist = pack:core (download screego core) + typecheck + electron-vite build
-      # + electron-builder --mac (dmg + zip, unsigned)
-      - name: Install dependencies
-        run: npm ci
+      - name: Install Wails3 CLI
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Build & package macOS app
-        run: npm run dist
+      # The Wails build embeds the kernel into the Go binary.
+      - name: Pack screego core
+        run: node scripts/pack-core.mjs
         env:
-          # pack:core uses it for GitHub API requests (rate-limit headroom);
-          # electron-builder itself must NOT publish (--publish never in the
-          # npm script) — uploading is done by action-gh-release below.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # make package-macos = npm ci + bindings + frontend build + go build
+      # + .app bundle (ad-hoc signed) + DMG, artifacts in bin/
+      - name: Build & package macOS app
+        run: make package-macos
+
+      - name: Create app zip
+        run: ditto -c -k --keepParent "bin/Screego Launcher.app" "bin/Screego Launcher.zip"
+
       - name: Generate checksums
-        run: cd dist && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
+        run: cd bin && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt
 
       - name: Upload to GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/*.dmg
-            dist/*.zip
-            dist/SHA256SUMS.txt
+            bin/*.dmg
+            bin/*.zip
+            bin/SHA256SUMS.txt
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

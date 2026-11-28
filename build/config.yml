@@ -1,0 +1,50 @@
+# Wails project configuration (macOS + Windows only).
+# App icons and platform manifests are committed under build/; regenerate them
+# with `make icons` after changing build/appicon.png.
+
+version: '3'
+
+info:
+  companyName: "kerolt"
+  productName: "Screego Launcher"
+  productIdentifier: "dev.kerolt.screego-launcher"
+  description: "A desktop launcher for the Screego screen-sharing server (LAN mode)."
+  copyright: "(c) 2026, kerolt"
+  comments: "Screego Launcher"
+  version: "0.1.0"
+
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - node_modules
+      - frontend
+      - bin
+    file:
+      - .DS_Store
+      - .gitignore
+      - .gitkeep
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+      - "*.js"
+      - "*.ts"
+    git_ignore: true
+  executes:
+    # Everything below is orchestrated by make; no Taskfile is involved.
+    - cmd: make dev-build
+      type: blocking
+    - cmd: make dev-frontend
+      type: background
+      readiness:
+        tcp: "127.0.0.1:9245"
+        timeout: 60s
+        interval: 200ms
+    - cmd: make dev-run
+      type: primary
+      exit_policy: shutdown
+
+fileAssociations:
